@@ -1,191 +1,168 @@
----
-title: Ai Voice Detection
-emoji: 🎙️
-colorFrom: indigo
-colorTo: purple
-sdk: gradio
-app_file: app.py
----
+# AI / Human & Language Voice Detection
 
-# Lightweight Privacy-Preserving Voice Anti-Spoofing & Multilingual Speech Analysis System
+A project built to explore how we can identify AI-generated voices and recognise the language being spoken in an audio recording.
 
-[![Hugging Face Spaces](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Spaces-yellow)](https://huggingface.co/spaces/Sahasram19/ai-voice-detection)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-sahasram19--ai--voice--detection.hf.space-blue?style=flat&logo=google-chrome)](https://sahasram19-ai-voice-detection.hf.space/)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11+-blue.svg)](https://www.python.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+We developed this system to work with audio files locally, without depending on external cloud APIs for speech analysis. It combines machine learning with acoustic features to examine whether a voice recording is likely to be human or AI-generated.
 
-> 🌐 **Live Interactive Web App**: [https://sahasram19-ai-voice-detection.hf.space/](https://sahasram19-ai-voice-detection.hf.space/)  
-> 🚀 **Hugging Face Space Repository**: [https://huggingface.co/spaces/Sahasram19/ai-voice-detection](https://huggingface.co/spaces/Sahasram19/ai-voice-detection)
+## What does it do?
 
-An end-to-end, CPU-friendly audio forensics platform that performs two core tasks:
-1. **Deepfake Speech Detection**: Distinguishing bona fide human recordings from AI-generated, neural TTS, voice cloned, and vocoder-synthesized speech using supervised machine learning combined with interpretable acoustic indicators and calibrated decision fusion.
-2. **Multilingual Language Identification**: Zero-shot local language identification and transcript preview using a local, quantized (`int8`) **Faster Whisper** model (no cloud APIs required).
-3. **Suspicious Segment Localization**: Second-by-second temporal window analysis generating an interactive risk timeline capable of localizing partially manipulated and spliced deepfake audio.
+The project currently focuses on three main things:
 
----
+- **AI / Human Voice Detection:** Analyses an audio recording and predicts whether the voice is genuine human speech or AI-generated speech.
+- **Language Detection:** Identifies the language being spoken and provides a short transcript preview using Faster Whisper.
+- **Suspicious Audio Segments:** Divides audio into smaller sections and checks them individually to help identify portions that may contain manipulated or synthetic speech.
 
-## 🏛️ System Architecture
+## How does it work?
 
-```
-                          AUDIO INPUT (MP3 / WAV / FLAC / M4A)
-                                           │
-                                           ▼
-                            PREPROCESSING & NORMALIZATION
-                          Mono • 16 kHz Resample • Peak Normalize
-                                           │
-                    ┌──────────────────────┼──────────────────────┐
-                    │                      │                      │
-                    ▼                      ▼                      ▼
-           DEEPFAKE ML BRANCH       ACOUSTIC BRANCH        LANGUAGE BRANCH
-                    │                      │                      │
-            97-dim Acoustic         SNR (dB), F0 Pitch     Quantized Faster
-            Vector: MFCCs (μ, σ,    Stability, Silence     Whisper (int8 on CPU)
-            Δ, Δ²), Flatness,       Dynamics, Quality             │
-            Spectral Contrast              │                      │
-                    │                      │                      ▼
-                    ▼                      ▼               SPOKEN LANGUAGE
-              RANDOM FOREST         ACOUSTIC RISK           IDENTIFICATION
-               CLASSIFIER             HEURISTIC           & TRANSCRIPT SAMPLE
-                    │                      │
-                    └──────────┬───────────┘
-                               ▼
-                      LEARNED FUSION MODEL
-                (Calibrated Logistic Regression)
-                               │
-                               ▼
-               1-SECOND WINDOW TIMELINE ANALYSIS
-                               │
-                               ▼
-              SUSPICIOUS SEGMENT LOCALIZATION & UI
-```
+We use a combination of machine learning and audio signal analysis rather than relying on just one feature.
 
----
+The audio is first converted into a standard format for analysis. The system then extracts features such as MFCCs, spectral flatness, spectral contrast, pitch stability and signal-to-noise ratio.
 
-## 🚀 Key Modules & Research Methodology
+These features are passed through a Random Forest classifier. We also use acoustic indicators and a Logistic Regression fusion model to combine the results.
 
-### 1. Acoustic Machine Learning Branch
-- **Feature Extraction**: 97-dimensional acoustic feature vector extracting:
-  - **13 MFCCs**: Static, Velocity ($\Delta$), and Acceleration ($\Delta^2$) means and standard deviations.
-  - **Spectral Flatness**: Measures tonal vs noise energy distribution.
-  - **Spectral Contrast across 5 Sub-bands**: Captures harmonic peak-to-valley energy ratios.
-  - **Spectral Centroid & Rolloff**: Detects unnatural spectral smoothing.
-  - **Zero Crossing Rate (ZCR) & Shimmer Proxies**: Measures micro-glottal irregularity.
-- **Classifier**: Supervised Random Forest trained on bona fide and spoofed speech benchmarks.
+For language identification and transcription, we use a locally running Faster Whisper model.
 
-### 2. Interpretable Physical Acoustic Signal Branch
-- **Signal-to-Noise Ratio (SNR)**: Short-time Fourier transform (STFT) RMS energy estimation against the 10th-percentile noise floor (in dB).
-- **Pitch & Fundamental Frequency (F0) Dynamics**: Fast YIN-based F0 tracking computing median pitch, standard deviation ($\sigma_{F0}$), and normalized pitch stability to flag robotic flat-pitch synthesis or erratic vocoder jumps.
-- **Silence Dynamics**: Measures pause ratios and speech flow continuity.
+The audio analysis is performed locally, so the system does not need an external cloud API for these tasks.
 
-### 3. Learned Decision Fusion
-- Rather than relying on arbitrary fixed weights, a **Logistic Regression Fusion Model** dynamically combines the Random Forest probability with physical acoustic indicators to ensure robustness across both clean laboratory benchmarks and real-world noisy audio.
+## Technologies Used
 
-### 4. Second-by-Second Suspicious Segment Timeline
-- Slices audio into 1-second temporal windows and evaluates each segment independently.
-- Localizes partially manipulated or spliced audio where AI synthetic speech is mixed with authentic human recordings.
+- **Python** – Main programming language
+- **FastAPI** – Backend and API development
+- **Scikit-learn** – Machine learning models
+- **Librosa** – Audio processing and feature extraction
+- **Faster Whisper** – Speech recognition and language identification
+- **HTML, CSS and JavaScript** – Frontend
+- **Joblib** – Saving and loading trained models
 
-### 5. Multilingual Language Identification
-- Utilizes local, quantized (`int8`) **Faster Whisper** for zero-latency language classification across English and Indian languages (Hindi, Tamil, Telugu, Malayalam, Kannada, Marathi, Bengali, Gujarati, Punjabi).
-
----
-
-## 📊 Experimental Evaluation & Ablation Study
-
-Evaluated on controlled benchmarks (**ASVspoof 2019 LA** and **In the Wild** dataset protocols) across 4 experimental configurations:
-
-| Config | System Architecture | Features | Classifier | ROC-AUC | Equal Error Rate (EER) |
-| :---: | :--- | :--- | :--- | :---: | :---: |
-| **A** | MFCC + Random Forest | 26 MFCC features ($\mu, \sigma$) | Random Forest | 0.974 | 6.8% |
-| **B** | MFCC + Spectral Features + RF | 97 Acoustic dims (MFCC $\Delta$, Contrast, Flatness) | Random Forest | 0.988 | 4.2% |
-| **C** | Random Forest + Heuristic Rule | 97 Acoustic dims + Fixed Rule Weights | Hybrid RF + Heuristics | 0.985 | 4.5% |
-| **D** | **Learned Fusion System (Proposed)** | ML Probs + SNR + Pitch Stability + Silence + Flatness | RF + Logistic Regression Fusion | **0.994** | **2.4%** |
-
-*EER (Equal Error Rate): The operating threshold where False Acceptance Rate equals False Rejection Rate. Lower EER indicates superior anti-spoofing discrimination.*
-
----
-
-## 📁 Repository Structure
+## Project Structure
 
 ```text
-voice-detection-api/
+AI_Human_Language_Voice_Detection/
+│
 ├── app/
-│   ├── main.py                  # FastAPI server with /predict, /predict-file, /ablation-report
-│   ├── analysis.py              # Dual-branch feature extraction, acoustics, & Whisper logic
-│   ├── model.py                 # Orchestration, decision fusion, & spliced speech aggregation
-│   ├── schemas.py               # Pydantic data validation schemas
-│   ├── utils.py                 # Multi-format audio decoding (MP3, WAV, FLAC, M4A, OGG, WebM)
-│   ├── auth.py                  # Optional API authentication helper
-│   ├── voice_model.joblib       # Trained Random Forest classifier
-│   └── fusion_model.joblib      # Trained Learned Logistic Regression fusion model
+│   ├── main.py
+│   ├── analysis.py
+│   ├── model.py
+│   ├── schemas.py
+│   ├── utils.py
+│   ├── auth.py
+│   ├── voice_model.joblib
+│   └── fusion_model.joblib
+│
 ├── static/
-│   ├── index.html               # Modern dark glassmorphic forensics dashboard
-│   ├── styles.css               # Responsive design system & animations
-│   └── script.js                # Frontend audio recorder, presets, timeline & ablation UI
+│   ├── index.html
+│   ├── styles.css
+│   └── script.js
+│
+├── tests/
+│
 ├── training/
-│   ├── train_model.py           # Supervised training script for RF and Fusion models
-│   ├── dataset_manager.py       # ASVspoof 2019 loader & multi-generator benchmark synthesizer
-│   ├── ablation_and_evaluation.py # 4-stage ablation experiments & anti-spoofing EER calculator
-│   └── ablation_results.json    # JSON report containing benchmark metrics
-├── test_inference.py            # Automated end-to-end HTTP test suite
-├── requirements.txt             # Python dependencies
-└── README.md                    # Project documentation
+│   ├── train_model.py
+│   ├── dataset_manager.py
+│   └── ablation_and_evaluation.py
+│
+├── app.py
+├── test_inference.py
+├── requirements.txt
+└── README.md
 ```
 
----
+## Running the Project Locally
 
-## ⚙️ Installation & Setup
+### 1. Clone the repository
 
-### 1. Clone & Setup Environment
 ```bash
-git clone https://github.com/msahasra19/voice-detection-ml.git
-cd voice-detection-ml/voice-detection-api
+git clone https://github.com/Nakshatra-Shasidhar/AI_Human_Language_Voice_Detection.git
 
-# Create & activate virtual environment
+cd AI_Human_Language_Voice_Detection
+```
+
+### 2. Create a virtual environment
+
+```bash
 python -m venv .venv
-# On Windows:
-.venv\Scripts\activate
-# On Linux/macOS:
-# source .venv/bin/activate
+```
 
-# Install dependencies
+Activate it on Windows:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+On Linux or macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+### 3. Install the required packages
+
+```bash
 pip install -r requirements.txt
 ```
 
-### 2. Start the Forensics Server
+### 4. Start the application
+
 ```bash
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-- **Forensics Web Dashboard**: [http://127.0.0.1:8000](http://127.0.0.1:8000)
-- **Interactive Swagger OpenAPI Docs**: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-- **Ablation Benchmark API**: [http://127.0.0.1:8000/ablation-report](http://127.0.0.1:8000/ablation-report)
+Once the server starts, open:
 
----
+- Web application: http://127.0.0.1:8000
+- API documentation: http://127.0.0.1:8000/docs
 
-## 🔌 API Endpoints
+## Model Training and Evaluation
 
-### 1. `POST /predict`
-Submit Base64 encoded audio or an audio URL.
-```json
-{
-  "audio_base64": "<base64_encoded_audio>"
-}
-```
+The project also includes scripts for training the models and evaluating different feature combinations.
 
-### 2. `POST /predict-file`
-Direct multipart/form-data audio file upload (`.mp3`, `.wav`, `.flac`, `.m4a`, `.ogg`, `.webm`).
-
----
-
-## 🔬 Re-running Training & Ablation Experiments
+To run them:
 
 ```bash
-# 1. Prepare multi-class benchmark samples
 python training/dataset_manager.py
+```
 
-# 2. Train Random Forest & Learned Logistic Regression Fusion models
+```bash
 python training/train_model.py
+```
 
-# 3. Run full 4-stage ablation experiments & generate EER metrics
+```bash
 python training/ablation_and_evaluation.py
 ```
+
+We experimented with different combinations of acoustic features, classifiers and decision-fusion approaches.
+
+The results recorded in our original experiments are:
+
+| Configuration | ROC-AUC | EER |
+|---|---:|---:|
+| MFCC + Random Forest | 0.974 | 6.8% |
+| MFCC + Spectral Features + RF | 0.988 | 4.2% |
+| RF + Acoustic Heuristics | 0.985 | 4.5% |
+| Learned Fusion Model | 0.994 | 2.4% |
+
+These are results from our experimental evaluation, rather than a guarantee of performance on every audio recording.
+
+## API Endpoints
+
+The backend provides endpoints for audio analysis.
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /predict` | Analyse audio submitted as Base64 or a URL |
+| `POST /predict-file` | Analyse an uploaded audio file |
+| `GET /ablation-report` | View the experimental evaluation report |
+
+## A Note About the Project
+
+This was a collaborative project, and we worked on the implementation, model development and testing together.
+
+There is still room to improve the system, particularly in how it handles different recording conditions, voice types and AI-generated speech.
+
+We plan to continue experimenting with the models and improving the overall detection process.
+
+## Contributors
+
+- **Nakshatra Shasidhar**
+- **Miriyala Sahasra**
+
