@@ -161,8 +161,4 @@ There is still room to improve the system, particularly in how it handles differ
 
 We plan to continue experimenting with the models and improving the overall detection process.
 
-## Contributors
-
-- **Nakshatra Shasidhar**
-- **Miriyala Sahasra**
 
